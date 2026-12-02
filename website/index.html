@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeakGuard v1.0 — Ultra Hızlı, %100 Çevrimdışı Rust Sır &amp; PII Tarayıcı</title>
+  <meta name="description" content="Saf Rust ile yazılmış, rayon çok çekirdekli, %100 çevrimdışı sır ve PII tarayıcı. Luhn, IBAN MOD-97, TCKN/VKN doğrulaması, Git pre-commit kancası ve SARIF 2.1.0 çıktısı tek binary'de." />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="canonical" href="https://leakguard.andacbasaran.com/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://leakguard.andacbasaran.com/" />
+  <meta property="og:title" content="LeakGuard v1.0 — Ultra-Fast 100% Offline Rust Secret & PII Scanner" />
+  <meta property="og:description" content="Scan Git repos, staged commits, and codebases in milliseconds with Rust, rayon parallelism, checksum-verified PII, and SARIF 2.1.0 output." />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080A0F;
+      --surface: #11151E;
+      --surface-2: #181F2C;
+      --border: #253045;
+      --text: #EEF2F8;
+      --muted: #8E9EB7;
+      --accent: #F97316;
+      --accent-2: #F59E0B;
+      --accent-soft: rgba(249, 115, 22, 0.14);
+      --danger: #EF4444;
+      --ok: #10B981;
+      --cyan: #38BDF8;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--sans);
+      background:
+        radial-gradient(circle at 50% -12%, rgba(249, 115, 22, 0.18), transparent 52%),
+        radial-gradient(circle at 86% 18%, rgba(239, 68, 68, 0.09), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    a { color: inherit; text-decoration: none; }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 0; border-bottom: 1px solid var(--border); gap: 12px; flex-wrap: wrap;
+    }
+    .brand { font-weight: 800; font-size: 1.18rem; display: flex; align-items: center; gap: 10px; }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+    .nav { display: flex; align-items: center; gap: 16px; font-weight: 600; font-size: 0.92rem; }
+    .nav a:hover { color: var(--accent); }
+    .lang-btn {
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 700;
+    }
+    .hero { text-align: center; padding: 64px 0 42px; }
+    .pill {
+      display: inline-block; padding: 5px 14px; border-radius: 999px;
+      background: var(--accent-soft); border: 1px solid rgba(249, 115, 22, 0.45);
+      color: #FDBA74; font-size: 0.79rem; font-weight: 700; letter-spacing: 0.4px; margin-bottom: 18px;
+    }
+    h1 { font-size: clamp(2rem, 4.8vw, 3.25rem); line-height: 1.12; margin-bottom: 18px; font-weight: 800; letter-spacing: -0.025em; }
+    .lead { max-width: 760px; margin: 0 auto 28px; color: var(--muted); font-size: 1.05rem; }
+    .cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 18px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px;
+      border-radius: 10px; font-weight: 700; border: 1px solid var(--border);
+      background: var(--surface); cursor: pointer; color: var(--text); font-size: 0.92rem;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); color: #160A02; border-color: #FB923C; }
+    .sub-downloads { font-size: 0.84rem; color: var(--muted); margin-bottom: 20px; }
+    .sub-downloads a { color: #FDBA74; text-decoration: underline; text-underline-offset: 3px; }
+    .cmd-pill {
+      display: inline-flex; align-items: center; gap: 12px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 18px; font-family: var(--mono); font-size: 0.86rem; color: #FDBA74;
+      cursor: pointer;
+    }
+    .cmd-pill:hover { border-color: var(--accent); }
+    .stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;
+      margin: 26px 0 46px;
+    }
+    .stat {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px 20px; text-align: center;
+    }
+    .stat-val { font-size: 1.65rem; font-weight: 800; color: #FDBA74; font-family: var(--mono); }
+    .stat-lbl { color: var(--muted); font-size: 0.86rem; margin-top: 4px; }
+    .playground {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; margin: 32px 0 52px;
+    }
+    .pg-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+    .pg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
+    @media (max-width: 820px) { .pg-grid { grid-template-columns: 1fr; } }
+    textarea {
+      width: 100%; min-height: 210px; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 14px; font-family: var(--mono); font-size: 0.83rem;
+      resize: vertical;
+    }
+    .output-box {
+      min-height: 210px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px; font-family: var(--mono); font-size: 0.82rem;
+      overflow-x: auto; white-space: pre-wrap;
+    }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 5px; font-size: 0.72rem; font-weight: 800; margin-right: 6px; }
+    .sev-critical { background: rgba(239, 68, 68, 0.22); color: #FCA5A5; border: 1px solid rgba(239,68,68,0.45); }
+    .sev-high { background: rgba(249, 115, 22, 0.2); color: #FDBA74; border: 1px solid rgba(249,115,22,0.45); }
+    .sev-medium { background: rgba(245, 158, 11, 0.18); color: #FDE68A; border: 1px solid rgba(245,158,11,0.45); }
+    .clean-msg { color: var(--ok); font-weight: 700; }
+    .finding-row { padding: 8px 0; border-bottom: 1px solid #1C2536; }
+    .finding-row:last-child { border-bottom: none; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin: 32px 0 56px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+    .card h3 { font-size: 1.04rem; margin-bottom: 8px; }
+    .card p { color: var(--muted); font-size: 0.91rem; }
+    .code-block {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px 22px; font-family: var(--mono); font-size: 0.85rem; overflow-x: auto; margin: 20px 0 52px;
+      color: #CBD5E1;
+    }
+    .code-block .c { color: #64748B; }
+    .code-block .k { color: #FDBA74; }
+    .section-title { font-size: 1.45rem; font-weight: 800; margin-bottom: 10px; letter-spacing: -0.015em; }
+    .section-sub { color: var(--muted); margin-bottom: 18px; font-size: 0.95rem; }
+    footer {
+      border-top: 1px solid var(--border); padding: 28px 0 42px;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; color: var(--muted); font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <img src="/assets/logo.svg" alt="LeakGuard" />
+        <span>LeakGuard v1.0</span>
+      </div>
+      <div class="nav">
+        <a href="#playground" data-tr="Canlı Tarayıcı" data-en="Live Scanner">Canlı Tarayıcı</a>
+        <a href="#features" data-tr="Özellikler" data-en="Features">Özellikler</a>
+        <a href="#cli" data-tr="CLI &amp; CI" data-en="CLI &amp; CI">CLI &amp; CI</a>
+        <a href="https://github.com/Andacbasaran/LeakGuard" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://andacbasaran.com" target="_blank" rel="noopener">Local Suite</a>
+        <button class="lang-btn" id="langToggle" type="button">EN</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="pill" data-tr="SAF RUST · RAYON PARALEL · %100 ÇEVRİMDIŞI · SARIF 2.1.0" data-en="PURE RUST · RAYON PARALLEL · 100% OFFLINE · SARIF 2.1.0">
+          SAF RUST · RAYON PARALEL · %100 ÇEVRİMDIŞI · SARIF 2.1.0
+        </div>
+        <h1 data-tr="API Anahtarları ve Müşteri PII Verileri Git Geçmişine Girmeden Yakalayın" data-en="Catch Leaked API Keys &amp; Verified PII Before They Ever Hit Git History">
+          API Anahtarları ve Müşteri PII Verileri Git Geçmişine Girmeden Yakalayın
+        </h1>
+        <p class="lead" data-tr="Saf Rust, ignore ve rayon ile 1.100+ dosyayı ~223 ms içinde tarayan tek binary sır &amp; PII tarayıcı. Luhn, IBAN MOD-97, TCKN/VKN algoritmik doğrulaması, Shannon entropisi, yerleşik Git pre-commit kancası ve GitHub Code Scanning uyumlu SARIF 2.1.0 çıktısı." data-en="Single-binary Rust secret &amp; PII scanner powered by ignore and rayon. Scans 1,100+ files in ~223 ms with Luhn, ISO 13616 MOD-97 IBAN, Turkish TCKN/VKN checksums, Shannon entropy, native Git pre-commit hooks, and SARIF 2.1.0 output.">
+          Saf Rust, ignore ve rayon ile 1.100+ dosyayı ~223 ms içinde tarayan tek binary sır &amp; PII tarayıcı. Luhn, IBAN MOD-97, TCKN/VKN algoritmik doğrulaması, Shannon entropisi, yerleşik Git pre-commit kancası ve GitHub Code Scanning uyumlu SARIF 2.1.0 çıktısı.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="/downloads/LeakGuard.exe">⬇️ Windows x64 (.exe)</a>
+          <a class="btn btn-primary" href="/downloads/LeakGuard-macOS-arm64.tar.gz">⬇️ macOS Apple Silicon</a>
+          <a class="btn" href="/downloads/LeakGuard-Linux-x86_64.tar.gz">⬇️ Linux x86_64</a>
+          <a class="btn" href="https://github.com/Andacbasaran/LeakGuard/releases/latest" target="_blank" rel="noopener">📦 All Releases</a>
+        </div>
+        <div class="sub-downloads">
+          <span data-tr="Diğer mimariler:" data-en="Other builds:">Diğer mimariler:</span>
+          <a href="/downloads/LeakGuard-macOS-x86_64.tar.gz">macOS Intel</a> ·
+          <a href="/downloads/LeakGuard-Linux-aarch64.tar.gz">Linux ARM64</a> ·
+          <a href="/downloads/LeakGuard-Windows.zip">Windows .zip</a> ·
+          <a href="/downloads/SHA256SUMS.txt">SHA256SUMS.txt</a>
+        </div>
+        <div class="cmd-pill" id="copyCmd" title="Click to copy">
+          <span>curl -fsSL https://leakguard.andacbasaran.com/install.sh | sh</span>
+          <span id="copyHint">📋</span>
+        </div>
+      </section>
+
+      <section class="stats">
+        <div class="stat">
+          <div class="stat-val">~6 ms</div>
+          <div class="stat-lbl" data-tr="Standart repo taraması" data-en="Typical repository scan">Standart repo taraması</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val">223 ms</div>
+          <div class="stat-lbl" data-tr="1.166 dosya (paralel rayon)" data-en="1,166 files (parallel rayon)">1.166 dosya (paralel rayon)</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val">25+</div>
+          <div class="stat-lbl" data-tr="Yerleşik sır &amp; PII kuralı" data-en="Built-in secret &amp; PII rules">Yerleşik sır &amp; PII kuralı</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val">0 B</div>
+          <div class="stat-lbl" data-tr="Telemetri &amp; bulut trafiği" data-en="Telemetry &amp; cloud traffic">Telemetri &amp; bulut trafiği</div>
+        </div>
+      </section>
+
+      <section class="playground" id="playground">
+        <div class="pg-header">
+          <div>
+            <h2 class="section-title" style="margin-bottom:4px;" data-tr="🧪 Canlı Tarayıcı (Tarayıcınızda %100 Yerel Çalışır)" data-en="🧪 Live Scanner Playground (100% Local in Your Browser)">
+              🧪 Canlı Tarayıcı (Tarayıcınızda %100 Yerel Çalışır)
+            </h2>
+            <p class="section-sub" style="margin-bottom:0;" data-tr="Hiçbir veri sunucuya gönderilmez. Luhn, MOD-97 IBAN, TCKN, VKN ve anahtar desenlerini anında test edin." data-en="Zero data leaves your browser. Test Luhn, MOD-97 IBAN, TCKN, VKN, and secret patterns instantaneously.">
+              Hiçbir veri sunucuya gönderilmez. Luhn, MOD-97 IBAN, TCKN, VKN ve anahtar desenlerini anında test edin.
+            </p>
+          </div>
+          <button class="btn" id="loadSampleBtn" type="button" data-tr="Örnek Yükle" data-en="Load Sample">Örnek Yükle</button>
+        </div>
+        <div class="pg-grid">
+          <textarea id="pgInput" spellcheck="false"></textarea>
+          <div class="output-box" id="pgOutput"></div>
+        </div>
+      </section>
+
+      <section id="features">
+        <h2 class="section-title" data-tr="Neden LeakGuard?" data-en="Why LeakGuard?">Neden LeakGuard?</h2>
+        <div class="grid">
+          <div class="card">
+            <h3>⚡ Rayon + Ignore Motoru</h3>
+            <p data-tr="ripgrep'in kullandığı ignore dosya yürütücüsü ve rayon work-stealing paralelliği ile tüm CPU çekirdeklerini kilitsiz kullanır, .gitignore kurallarına uyar ve binary dosyaları otomatik atlar." data-en="Built on ripgrep's ignore walker and rayon work-stealing parallelism to saturate every CPU core while respecting .gitignore and skipping binary files.">
+              ripgrep'in kullandığı ignore dosya yürütücüsü ve rayon work-stealing paralelliği ile tüm CPU çekirdeklerini kilitsiz kullanır, .gitignore kurallarına uyar ve binary dosyaları otomatik atlar.
+            </p>
+          </div>
+          <div class="card">
+            <h3 data-tr="✅ Checksum Doğrulamalı PII" data-en="✅ Checksum-Verified PII">✅ Checksum Doğrulamalı PII</h3>
+            <p data-tr="Rastgele sayılara alarm vermez: kredi kartlarında Luhn, IBAN'larda ISO 13616 MOD-97, TCKN ve VKN'de resmi sağlama algoritmalarını çalıştırır." data-en="No noisy numeric false positives: verifies Credit Cards (Luhn), IBANs (ISO 13616 MOD-97), and Turkish TCKN / VKN checksums algorithmically.">
+              Rastgele sayılara alarm vermez: kredi kartlarında Luhn, IBAN'larda ISO 13616 MOD-97, TCKN ve VKN'de resmi sağlama algoritmalarını çalıştırır.
+            </p>
+          </div>
+          <div class="card">
+            <h3 data-tr="🪝 Yerleşik Git Pre-Commit" data-en="🪝 Native Git Pre-Commit">🪝 Yerleşik Git Pre-Commit</h3>
+            <p data-tr="leakguard staged yalnızca git diff --cached ile yeni eklenen satırları milisaniyeler içinde tarar. leakguard hook install tek komutla pre-commit korumasını kurar." data-en="leakguard staged scans only newly added lines in git diff --cached in milliseconds. Install the managed pre-commit hook with leakguard hook install.">
+              leakguard staged yalnızca git diff --cached ile yeni eklenen satırları milisaniyeler içinde tarar. leakguard hook install tek komutla pre-commit korumasını kurar.
+            </p>
+          </div>
+          <div class="card">
+            <h3>📊 Pretty, JSON &amp; SARIF 2.1.0</h3>
+            <p data-tr="Yerelde renkli ve maskelenmiş terminal çıktısı, otomasyonlar için JSON ve GitHub Security / Code Scanning için doğrudan yüklenebilir SARIF 2.1.0 üretir." data-en="Colored redacted terminal output locally, structured JSON for scripts, and native SARIF 2.1.0 ready for GitHub Code Scanning alerts.">
+              Yerelde renkli ve maskelenmiş terminal çıktısı, otomasyonlar için JSON ve GitHub Security / Code Scanning için doğrudan yüklenebilir SARIF 2.1.0 üretir.
+            </p>
+          </div>
+          <div class="card">
+            <h3>⚙️ .leakguard.toml &amp; Allowlist</h3>
+            <p data-tr="Kurum içi özel regex kuralları, entropi eşikleri, allowlist desenleri, yol dışlamaları ve satır içi leakguard:ignore desteği ile sıfır sürtünme." data-en="Define custom regex rules, per-rule entropy thresholds, allowlist patterns, path exclusions, and inline leakguard:ignore comments.">
+              Kurum içi özel regex kuralları, entropi eşikleri, allowlist desenleri, yol dışlamaları ve satır içi leakguard:ignore desteği ile sıfır sürtünme.
+            </p>
+          </div>
+          <div class="card">
+            <h3 data-tr="📦 CLI + Rust Kütüphanesi" data-en="📦 CLI + Rust Library Crate">📦 CLI + Rust Kütüphanesi</h3>
+            <p data-tr="Hem bağımsız tek binary CLI olarak çalışır hem de başka Rust projelerine gömülebilir temiz bir kütüphane API'si (Scanner, Config, Validators) sunar." data-en="Ships as a standalone native binary and exposes a clean Rust library API (Scanner, Config, Validators) for embedding in custom tooling.">
+              Hem bağımsız tek binary CLI olarak çalışır hem de başka Rust projelerine gömülebilir temiz bir kütüphane API'si (Scanner, Config, Validators) sunar.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="cli">
+        <h2 class="section-title" data-tr="⚡ Hızlı CLI Referansı" data-en="⚡ Quick CLI Reference">⚡ Hızlı CLI Referansı</h2>
+        <pre class="code-block"><span class="c"># Install via Cargo or one-line shell script</span>
+<span class="k">cargo install</span> --git https://github.com/Andacbasaran/LeakGuard
+
+<span class="c"># Parallel repo scan (respects .gitignore)</span>
+<span class="k">leakguard scan</span> . --hidden --min-severity high
+
+<span class="c"># Scan only staged Git changes &amp; install managed pre-commit hook</span>
+<span class="k">leakguard staged</span>
+<span class="k">leakguard hook install</span>
+
+<span class="c"># Export SARIF 2.1.0 for GitHub Code Scanning</span>
+<span class="k">leakguard scan</span> . --format sarif &gt; results.sarif</pre>
+      </section>
+    </main>
+
+    <footer>
+      <div>© 2026 <a href="https://andacbasaran.com" target="_blank" rel="noopener">Andaç Başaran</a> · MIT License</div>
+      <div>
+        <a href="https://github.com/Andacbasaran/LeakGuard" target="_blank" rel="noopener">GitHub</a> ·
+        <a href="https://github.com/Andacbasaran/LeakGuard/releases/latest" target="_blank" rel="noopener">Releases</a> ·
+        <a href="https://cloakvault.andacbasaran.com" target="_blank" rel="noopener">CloakVault</a> ·
+        <a href="https://andacbasaran.com" target="_blank" rel="noopener">andacbasaran.com</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    let currentLang = "tr";
+    const langBtn = document.getElementById("langToggle");
+    function applyLang(lang) {
+      currentLang = lang;
+      document.documentElement.lang = lang;
+      langBtn.textContent = lang === "tr" ? "EN" : "TR";
+      document.querySelectorAll("[data-tr][data-en]").forEach((el) => {
+        el.textContent = el.getAttribute("data-" + lang);
+      });
+      runPlayground();
+    }
+    langBtn.addEventListener("click", () => applyLang(currentLang === "tr" ? "en" : "tr"));
+
+    document.getElementById("copyCmd").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText("curl -fsSL https://leakguard.andacbasaran.com/install.sh | sh");
+        document.getElementById("copyHint").textContent = "✓";
+        setTimeout(() => { document.getElementById("copyHint").textContent = "📋"; }, 1500);
+      } catch (_) {}
+    });
+
+    function validLuhn(raw) {
+      const d = raw.replace(/\D/g, "").split("").map(Number);
+      if (d.length < 13 || d.length > 19 || d.every((x) => x === d[0])) return false;
+      let sum = 0, dbl = false;
+      for (let i = d.length - 1; i >= 0; i--) {
+        let v = d[i];
+        if (dbl) { v *= 2; if (v > 9) v -= 9; }
+        sum += v; dbl = !dbl;
+      }
+      return sum % 10 === 0;
+    }
+
+    function validIban(raw) {
+      const c = raw.replace(/[\s-]/g, "").toUpperCase();
+      if (c.length < 15 || c.length > 34 || !/^[A-Z]{2}[0-9]{2}[A-Z0-9]+$/.test(c)) return false;
+      const rear = c.slice(4) + c.slice(0, 4);
+      let rem = 0;
+      for (const ch of rear) {
+        const code = ch.charCodeAt(0);
+        if (code >= 48 && code <= 57) rem = (rem * 10 + (code - 48)) % 97;
+        else rem = (rem * 100 + (code - 55)) % 97;
+      }
+      return rem === 1;
+    }
+
+    function validTckn(raw) {
+      const d = raw.replace(/\D/g, "").split("").map(Number);
+      if (d.length !== 11 || d[0] === 0) return false;
+      const odd = d[0] + d[2] + d[4] + d[6] + d[8];
+      const even = d[1] + d[3] + d[5] + d[7];
+      const d10 = ((odd * 7 - even) % 10 + 10) % 10;
+      const d11 = d.slice(0, 10).reduce((a, b) => a + b, 0) % 10;
+      return d10 === d[9] && d11 === d[10];
+    }
+
+    function redact(s) {
+      return s.length <= 8 ? "*".repeat(s.length) : s.slice(0, 4) + "…" + s.slice(-4);
+    }
+
+    const DEMO_RULES = [
+      { id: "aws-access-key", name: "AWS Access Key ID", sev: "critical", re: /\b((?:AKIA|ASIA)[0-9A-Z]{16})\b/g },
+      { id: "github-pat", name: "GitHub PAT", sev: "critical", re: /\b((?:ghp|gho)_[A-Za-z0-9]{36})\b/g },
+      { id: "database-uri", name: "Database URI with Credentials", sev: "critical", re: /\b((?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^:\s/@]+:[^@\s/]+@[^\s'"`]+)/g },
+      { id: "private-key-pem", name: "Private Key (PEM)", sev: "critical", re: /(-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)/g },
+      { id: "credit-card-number", name: "Credit Card (Luhn)", sev: "high", re: /\b((?:4[0-9]{3}|5[1-5][0-9]{2})(?:[ -]?[0-9]{4}){3})\b/g, check: validLuhn },
+      { id: "iban", name: "IBAN (MOD-97)", sev: "high", re: /\b([A-Z]{2}[0-9]{2}(?:[ -]?[A-Z0-9]{4}){3,7}(?:[ -]?[A-Z0-9]{1,4})?)\b/g, check: validIban },
+      { id: "turkish-tckn", name: "Turkish TCKN", sev: "high", re: /(?:tckn|tc_no)\s*[:=]\s*['"]?([1-9][0-9]{10})['"]?\b/gi, check: validTckn }
+    ];
+
+    const pgInput = document.getElementById("pgInput");
+    const pgOutput = document.getElementById("pgOutput");
+
+    function loadSample() {
+      const a = "AKIA" + "9X8Y7Z6W5V4U3T2S";
+      const db = "postgres" + "://admin:Sup3rS3cr3t@db.internal:5432/prod";
+      pgInput.value = [
+        "AWS_ACCESS_KEY_ID=" + a,
+        "DATABASE_URL=" + db,
+        "customer_iban = TR33 0006 1005 1978 6457 8413 26", // leakguard:ignore
+        "customer_card = 4532-0151-1283-0366", // leakguard:ignore
+        "tckn = 10000000146", // leakguard:ignore
+        "ignored_key = " + a + " # leakguard:ignore",
+        "invalid_card = 4532-0151-1283-0367"
+      ].join("\n");
+      runPlayground();
+    }
+
+    function runPlayground() {
+      const t0 = performance.now();
+      const lines = pgInput.value.split("\n");
+      const findings = [];
+      lines.forEach((line, idx) => {
+        if (line.includes("leakguard:ignore")) return;
+        DEMO_RULES.forEach((rule) => {
+          rule.re.lastIndex = 0;
+          let m;
+          while ((m = rule.re.exec(line)) !== null) {
+            const val = m[1] || m[0];
+            if (rule.check && !rule.check(val)) continue;
+            findings.push({ rule, line: idx + 1, redacted: redact(val) });
+          }
+        });
+      });
+      const ms = (performance.now() - t0).toFixed(2);
+      if (findings.length === 0) {
+        pgOutput.innerHTML = `<div class="clean-msg">✓ ${currentLang === "tr" ? "Sızıntı bulunmadı" : "No leaks detected"} (${ms} ms)</div>`;
+        return;
+      }
+      const header = `<div style="margin-bottom:10px;color:#FCA5A5;font-weight:700;">✗ ${findings.length} ${currentLang === "tr" ? "sızıntı tespit edildi" : "leak(s) detected"} (${ms} ms)</div>`;
+      const rows = findings.map((f) =>
+        `<div class="finding-row"><span class="badge sev-${f.rule.sev}">${f.rule.sev.toUpperCase()}</span><strong>${f.rule.name}</strong> <span style="color:#8E9EB7">line ${f.line}</span><br/><span style="color:#FDBA74">${f.redacted}</span> <span style="color:#64748B">(${f.rule.id})</span></div>`
+      ).join("");
+      pgOutput.innerHTML = header + rows;
+    }
+
+    document.getElementById("loadSampleBtn").addEventListener("click", loadSample);
+    pgInput.addEventListener("input", runPlayground);
+    loadSample();
+  </script>
+</body>
+</html>

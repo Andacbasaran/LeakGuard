@@ -1,0 +1,132 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (e.g. 1.0.0)"
+        required: false
+        default: "1.0.0"
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-binary:
+    name: Build Release (${{ matrix.artifact_target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            rust_target: x86_64-pc-windows-msvc
+            artifact_target: Windows-x64
+            ext: .exe
+            archive: zip
+          - os: macos-latest
+            rust_target: aarch64-apple-darwin
+            artifact_target: macOS-arm64
+            ext: ""
+            archive: tar.gz
+          - os: macos-latest
+            rust_target: x86_64-apple-darwin
+            artifact_target: macOS-x86_64
+            ext: ""
+            archive: tar.gz
+          - os: ubuntu-latest
+            rust_target: x86_64-unknown-linux-gnu
+            artifact_target: Linux-x86_64
+            ext: ""
+            archive: tar.gz
+          - os: ubuntu-24.04-arm
+            rust_target: aarch64-unknown-linux-gnu
+            artifact_target: Linux-aarch64
+            ext: ""
+            archive: tar.gz
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.rust_target }}
+
+      - name: Determine release version
+        id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            VER="${GITHUB_REF_NAME#v}"
+          elif [ -n "${{ inputs.version }}" ]; then
+            VER="${{ inputs.version }}"
+            VER="${VER#v}"
+          else
+            VER="1.0.0"
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Run test suite
+        if: matrix.rust_target != 'x86_64-apple-darwin'
+        run: cargo test --all-targets
+
+      - name: Build optimized release binary
+        run: cargo build --release --target ${{ matrix.rust_target }}
+
+      - name: Package release artifact
+        shell: bash
+        run: |
+          mkdir -p release_out
+          VER="${{ steps.meta.outputs.version }}"
+          TARGET="${{ matrix.artifact_target }}"
+          BIN="target/${{ matrix.rust_target }}/release/leakguard${{ matrix.ext }}"
+          if [ "${{ matrix.archive }}" = "zip" ]; then
+            cp "$BIN" "release_out/LeakGuard-v${VER}-${TARGET}.exe"
+            python -c "import zipfile; z=zipfile.ZipFile('release_out/LeakGuard-v${VER}-${TARGET}.zip','w',zipfile.ZIP_DEFLATED); z.write('$BIN','leakguard.exe'); z.write('README.md','README.md'); z.write('LICENSE','LICENSE'); z.close()"
+          else
+            STAGE="stage_${TARGET}"
+            mkdir -p "$STAGE"
+            cp "$BIN" "$STAGE/leakguard"
+            cp README.md LICENSE "$STAGE/"
+            chmod +x "$STAGE/leakguard"
+            tar -czf "release_out/LeakGuard-v${VER}-${TARGET}.tar.gz" -C "$STAGE" leakguard README.md LICENSE
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binary-${{ matrix.artifact_target }}
+          path: release_out/*
+
+  publish-release:
+    name: Publish GitHub Release & SHA256SUMS
+    needs: [build-binary]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd artifacts
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: true

@@ -1,14 +1,29 @@
 <div align="center">
 
-# 🛡️ LeakGuard — Ultra-Fast, 100% Offline Rust Secret & PII Scanner
+<img src="assets/logo.svg" alt="LeakGuard Logo" width="96" height="96" />
 
-**Scan Git repositories, staged commits, and local codebases for leaked API keys, private keys, database URIs, and checksum-verified PII in milliseconds — powered by Rust, `rayon` work-stealing parallelism, and `ignore`.**
+# 🛡️ LeakGuard v1.0 — Ultra-Fast, 100% Offline Rust Secret &amp; PII Scanner
+
+**🇬🇧 English (Active)** · **🇹🇷 [Türkçe README](README.tr.md)** · **[💻 Compatibility Matrix](COMPATIBILITY.md)** · **[🤝 Contributing](CONTRIBUTING.md)** · **[🛡️ Security](SECURITY.md)** · **[📜 Changelog](CHANGELOG.md)**
+
+**Scan Git repositories, staged commits, and local codebases for leaked API keys, private keys, database URIs, and checksum-verified PII in milliseconds — powered by Rust, `rayon` work-stealing parallelism, and `ignore`. Single native binary, zero telemetry, `0 MB VRAM`.**
+
+[![Official Website](https://img.shields.io/badge/🌐_Official_Website-leakguard.andacbasaran.com-F97316?style=for-the-badge)](https://leakguard.andacbasaran.com)
+[![Windows Download](https://img.shields.io/badge/⬇️_Windows_x64-LeakGuard.exe_(v1.0.0)-2563EB?style=for-the-badge&logo=windows&logoColor=white)](https://leakguard.andacbasaran.com/downloads/LeakGuard.exe)
+[![macOS Download](https://img.shields.io/badge/⬇️_macOS_Apple_Silicon-LeakGuard--macOS.tar.gz_(v1.0.0)-18181B?style=for-the-badge&logo=apple&logoColor=white)](https://leakguard.andacbasaran.com/downloads/LeakGuard-macOS-arm64.tar.gz)
+[![Linux Download](https://img.shields.io/badge/⬇️_Linux_x86__64-LeakGuard--Linux.tar.gz_(v1.0.0)-E95420?style=for-the-badge&logo=linux&logoColor=white)](https://leakguard.andacbasaran.com/downloads/LeakGuard-Linux-x86_64.tar.gz)
+[![GitHub Releases](https://img.shields.io/badge/📦_All_Releases-Win_%2F_macOS_%2F_Linux_%2F_ARM64-0EA5E9?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Andacbasaran/LeakGuard/releases/latest)
 
 [![CI](https://github.com/Andacbasaran/LeakGuard/actions/workflows/ci.yml/badge.svg)](https://github.com/Andacbasaran/LeakGuard/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Andacbasaran/LeakGuard?style=flat-square&color=F97316)](https://github.com/Andacbasaran/LeakGuard/releases/latest)
 [![Rust](https://img.shields.io/badge/Rust-1.80%2B-DEA584?style=flat-square&logo=rust&logoColor=black)](https://www.rust-lang.org/)
 [![Offline](https://img.shields.io/badge/100%25_Offline-Zero_Telemetry-10B981?style=flat-square)](#)
 [![Output](https://img.shields.io/badge/Output-Pretty_%7C_JSON_%7C_SARIF_2.1-0EA5E9?style=flat-square)](#)
 [![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B?style=flat-square)](LICENSE)
+
+<br/>
+
+[**✨ Why LeakGuard?**](#-why-leakguard) · [**🔍 Detection Rules**](#-built-in-detection-coverage-25-rules) · [**⚡ Quick Start**](#-quick-start) · [**⚙️ Configuration**](#️-configuration-leakguardtoml) · [**🤖 GitHub Actions**](#-github-actions-sarif-upload) · [**📊 Performance**](#-performance)
 
 </div>
 
@@ -16,7 +31,7 @@
 
 ## ✨ Why LeakGuard?
 
-**LeakGuard** is a single-binary, zero-telemetry secret & PII scanner written in pure Rust. It is designed to sit in your local Git `pre-commit` hook and CI pipelines so credentials, tokens, and customer PII never leave your machine or enter Git history.
+**LeakGuard** is a single-binary, zero-telemetry secret & PII scanner written in pure Rust. It sits directly in your local Git `pre-commit` hook and CI pipelines so credentials, tokens, and customer PII never leave your machine or enter Git history.
 
 <table>
   <tr>
@@ -60,13 +75,21 @@ Run `leakguard rules` to inspect all active rules, severities, and IDs.
 
 ## ⚡ Quick Start
 
+### One-Line Install (macOS & Linux)
+
+```bash
+curl -fsSL https://leakguard.andacbasaran.com/install.sh | sh
+```
+
 ### Install from Source (Cargo)
 
 ```bash
-git clone https://github.com/Andacbasaran/LeakGuard.git
-cd LeakGuard
-cargo install --path .
+cargo install --git https://github.com/Andacbasaran/LeakGuard
 ```
+
+### Pre-Built Binaries (Windows / macOS / Linux / ARM64)
+
+Download directly from **[leakguard.andacbasaran.com](https://leakguard.andacbasaran.com)** or **[GitHub Releases](https://github.com/Andacbasaran/LeakGuard/releases/latest)** (includes `SHA256SUMS.txt`).
 
 ### Basic Usage
 
@@ -103,9 +126,21 @@ leakguard init
 
 ---
 
+## 📊 Performance
+
+Measured on Apple Silicon (`aarch64-apple-darwin`, release build with LTO):
+
+| Workload | Files Scanned | Elapsed Time | Memory / GPU |
+| :--- | :---: | :---: | :---: |
+| Standard repository (`leakguard scan .`) | 13 files | **~6 ms** | 0 MB VRAM |
+| Large tree (unignored `target/` + source) | 1,166 files | **~223 ms** | 0 MB VRAM |
+| Staged Git diff (`leakguard staged`) | Changed lines only | **< 10 ms** | 0 MB VRAM |
+
+---
+
 ## ⚙️ Configuration (`.leakguard.toml`)
 
-Create a `.leakguard.toml` in your repository root (or run `leakguard init`) to customize rules, allowlists, and ignored paths:
+Create a `.leakguard.toml` in your repository root (or run `leakguard init`):
 
 ```toml
 min_severity = "low"
@@ -154,9 +189,10 @@ jobs:
       security-events: write
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - run: cargo install --git https://github.com/Andacbasaran/LeakGuard
-      - run: leakguard scan . --format sarif --no-fail > results.sarif
+      - name: Install LeakGuard
+        run: curl -fsSL https://leakguard.andacbasaran.com/install.sh | sh
+      - name: Run LeakGuard (SARIF)
+        run: ~/.local/bin/leakguard scan . --format sarif --no-fail > results.sarif
       - uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: results.sarif
@@ -165,8 +201,6 @@ jobs:
 ---
 
 ## 📦 Using LeakGuard as a Rust Library
-
-`leakguard` also exposes its scanning engine, validators, and reporters as a library crate:
 
 ```rust
 use std::path::Path;
@@ -203,4 +237,4 @@ src/
 
 ## 📄 License
 
-Licensed under the [MIT License](LICENSE). Built by [Andaç Başaran](https://github.com/Andacbasaran).
+Licensed under the [MIT License](LICENSE). Built by [Andaç Başaran](https://andacbasaran.com).
